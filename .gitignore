@@ -10,3 +10,9 @@ dbt/dbt_packages/
 .DS_Store
 *.egg-info/
 outputs/test_scores.parquet
+
+# private: job-search notes and interview prep stay local
+docs/specs/
+docs/plans/
+docs/deep-dive.md
+docs/interview-qa.md

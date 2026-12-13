@@ -1,0 +1,10 @@
+retention:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('RET_DB', '../warehouse.duckdb') }}"
+      threads: 8
+      settings:
+        memory_limit: "10GB"
+        preserve_insertion_order: false

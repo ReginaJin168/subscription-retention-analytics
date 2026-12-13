@@ -1,0 +1,19 @@
+version: 2
+models:
+  - name: fct_renewal_panel
+    description: One row per (user, target month) renewal decision, 2015-03 to 2017-02.
+    columns:
+      - name: msno
+        data_tests: [not_null]
+      - name: target_month
+        data_tests: [not_null]
+      - name: renewal_mode
+        data_tests:
+          - accepted_values: {arguments: {values: ['auto_renew', 'manual', 'cancelled']}}
+      - name: churn_type
+        data_tests:
+          - accepted_values: {arguments: {values: ['active_cancel', 'passive_lapse', 'manual_nonrenewal']}}
+  - name: fct_monthly_retention
+    columns:
+      - name: target_month
+        data_tests: [unique, not_null]

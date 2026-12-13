@@ -1,0 +1,11 @@
+data/raw/
+data/parquet/
+*.duckdb
+*.duckdb.wal
+.venv/
+__pycache__/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+.DS_Store
+*.egg-info/

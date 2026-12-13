@@ -1,0 +1,15 @@
+name: retention
+version: "1.0"
+profile: retention
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+vars:
+  first_target_month: "2015-03-01"
+  last_target_month: "2017-03-01"
+  data_end: "2017-03-31"
+models:
+  retention:
+    staging: {+materialized: view}
+    intermediate: {+materialized: table}
+    marts: {+materialized: table}

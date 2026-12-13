@@ -49,6 +49,13 @@ def run(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
                renewal_mode, count(*) as decisions, avg(is_churn::int) as churn_rate
         from fct_renewal_panel group by all order by all""").df()
 
+    # trials (<= 7-day or free plans) are a conversion funnel, not subscriber retention: report them apart
+    out["trial_vs_paid"] = con.sql("""
+        select target_month,
+               case when current_plan_days >= 30 and not last_free then 'paid subscription' else 'trial / free' end as population,
+               count(*) as decisions, avg(is_churn::int) as churn_rate, 1 - avg(is_churn::int) as renewal_or_conversion_rate
+        from fct_renewal_panel group by all order by all""").df()
+
     seg = con.sql("""
         select target_month, payment_method_id, count(*) as n, avg(is_churn::int) as churn_rate
         from fct_renewal_panel where renewal_mode = 'auto_renew' group by all""").df()

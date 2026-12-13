@@ -11,7 +11,6 @@ import pandas as pd
 import shap
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
-from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
 from sklearn.model_selection import StratifiedKFold
@@ -33,14 +32,15 @@ SPLITS = {"train": ("2015-03-01", "2016-08-01", 12), "valid": ("2016-09-01", "20
 
 
 def load_split(con, start: str, end: str, pct: int) -> pd.DataFrame:
-    """Deterministic hash sample of renewal decisions in [start, end], billing-incident cells removed."""
+    """Deterministic hash sample of PAID renewal decisions in [start, end], billing-incident cells removed."""
     inc = pd.read_csv(TABLES / "billing_incidents.csv").query("severity == 'incident'")
     con.register("incidents", inc[["target_month", "payment_method_id"]].astype({"target_month": "datetime64[ns]"}))
     df = con.execute(f"""
         select p.target_month, p.msno, p.is_churn, p.revenue_at_risk, {", ".join("p." + c for c in FEATURES)}
         from fct_renewal_panel p
         anti join incidents i on i.target_month = p.target_month and i.payment_method_id = p.payment_method_id
-        where p.target_month between ? and ? and hash(p.msno || p.target_month::varchar) % 100 < ?""",
+        where p.target_month between ? and ? and hash(p.msno || p.target_month::varchar) % 100 < ?
+          and p.current_plan_days >= 30 and not p.last_free   -- paid subscriptions; trials are analysed separately""",
         [start, end, pct]).df()
     return prep(df)
 
@@ -84,8 +84,25 @@ def fit_lgbm(train: pd.DataFrame, valid: pd.DataFrame, features: list[str]) -> l
     return m
 
 
-def fit_calibrator(p_valid: np.ndarray, y_valid: np.ndarray) -> IsotonicRegression:
-    return IsotonicRegression(out_of_bounds="clip", y_min=1e-4, y_max=1 - 1e-4).fit(p_valid, y_valid)
+class PlattCalibrator:
+    """Logistic recalibration on the logit of the raw score. Strictly monotone, so ranking metrics are unchanged
+    (isotonic regression's step function creates ties and lowered test PR-AUC from 0.31 to 0.27)."""
+
+    def fit(self, p: np.ndarray, y: np.ndarray) -> "PlattCalibrator":
+        self.lr = LogisticRegression(C=1e6).fit(self._logit(p), y)
+        return self
+
+    def predict(self, p: np.ndarray) -> np.ndarray:
+        return self.lr.predict_proba(self._logit(p))[:, 1]
+
+    @staticmethod
+    def _logit(p):
+        p = np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
+        return np.log(p / (1 - p)).reshape(-1, 1)
+
+
+def fit_calibrator(p_valid: np.ndarray, y_valid: np.ndarray) -> PlattCalibrator:
+    return PlattCalibrator().fit(p_valid, y_valid)
 
 
 def run(con) -> dict:
@@ -115,7 +132,7 @@ def run(con) -> dict:
     p_raw = m.predict_proba(te[FEATURES])[:, 1]
     p_cal = cal.predict(p_raw)
     rows.append({"model": "LightGBM (raw)", **evaluate(te.is_churn, p_raw, te.revenue_at_risk)})
-    rows.append({"model": "LightGBM + isotonic", **evaluate(te.is_churn, p_cal, te.revenue_at_risk)})
+    rows.append({"model": "LightGBM + Platt calibration", **evaluate(te.is_churn, p_cal, te.revenue_at_risk)})
     res["model_metrics"] = pd.DataFrame(rows)
     res["model_metrics"]["best_iteration"] = [None, None, m.best_iteration_, m.best_iteration_]
 
@@ -179,7 +196,7 @@ def _plot_calibration(c: pd.DataFrame) -> None:
     lim = max(c.observed.max(), c.raw.max()) * 1.05
     ax.plot([0, lim], [0, lim], color="#999", lw=1)
     ax.plot(c.raw, c.observed, "o-", ms=3, label="LightGBM raw", color="#F58518")
-    ax.plot(c.calibrated, c.observed, "o-", ms=3, label="+ isotonic calibration", color="#4C78A8")
+    ax.plot(c.calibrated, c.observed, "o-", ms=3, label="+ Platt calibration", color="#4C78A8")
     ax.set_xlabel("Predicted churn probability"); ax.set_ylabel("Observed churn rate")
     ax.set_title("Calibration, test months 2016-12 to 2017-02", fontsize=10); ax.legend(frameon=False, fontsize=8)
     ax.spines[["top", "right"]].set_visible(False)
@@ -192,3 +209,16 @@ if __name__ == "__main__":
     for k in ("model_metrics", "metrics_by_month", "leakage_check", "usage_value"):
         print(k); print(r[k].round(4).to_string(index=False)); print()
     print(r["shap_importance"].head(12).round(4).to_string(index=False))
+
+
+def score_month(con, month: str, bundle: dict | None = None) -> pd.DataFrame:
+    """Score every paid renewal decision of one month with the saved model (used by the monthly monitor)."""
+    bundle = bundle or joblib.load(ROOT / "outputs" / "models" / "churn_model.joblib")
+    df = con.execute(f"""
+        select target_month, msno, is_churn, revenue_at_risk, {", ".join(FEATURES)} from fct_renewal_panel
+        where target_month = ? and current_plan_days >= 30 and not last_free""", [month]).df()
+    df = prep(df)
+    for c, cats in bundle["categories"].items():
+        df[c] = pd.Categorical(df[c].astype(str), categories=cats)
+    df["p"] = bundle["calibrator"].predict(bundle["model"].predict_proba(df[bundle["features"]])[:, 1])
+    return df

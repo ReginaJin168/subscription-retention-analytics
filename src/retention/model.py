@@ -101,6 +101,9 @@ class PlattCalibrator:
         return np.log(p / (1 - p)).reshape(-1, 1)
 
 
+PlattCalibrator.__module__ = "retention.model"  # keep pickles loadable when trained via `python -m`
+
+
 def fit_calibrator(p_valid: np.ndarray, y_valid: np.ndarray) -> PlattCalibrator:
     return PlattCalibrator().fit(p_valid, y_valid)
 

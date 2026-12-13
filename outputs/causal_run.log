@@ -1,0 +1,40 @@
+/Users/yubingjin/subscription-retention-analytics/src/retention/causal.py:75: RuntimeWarning: divide by zero encountered in divide
+  psi = (tv * (yv - mu0) - (1 - tv) * e / (1 - e) * (yv - mu0)) / p
+/Users/yubingjin/subscription-retention-analytics/.venv/lib/python3.12/site-packages/numpy/_core/_methods.py:132: RuntimeWarning: invalid value encountered in reduce
+  ret = umr_sum(arr, axis, dtype, out, keepdims, where=where)
+/Users/yubingjin/subscription-retention-analytics/.venv/lib/python3.12/site-packages/numpy/_core/_methods.py:168: RuntimeWarning: invalid value encountered in reduce
+  arrmean = umr_sum(arr, axis, dtype, keepdims=True, where=where)
+/Users/yubingjin/subscription-retention-analytics/src/retention/causal.py:125: RuntimeWarning: Mean of empty slice
+  "treated_churn": yv[k & (tv == 1)].mean()})
+/Users/yubingjin/subscription-retention-analytics/.venv/lib/python3.12/site-packages/numpy/_core/_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+causal_estimates
+                   estimator  effect     se  ci_low  ci_high  p_value  e_value  n_treated  n_control_sampled
+            naive difference -0.0342 0.0003 -0.0349  -0.0336    0.000      NaN      87375              14008
+        DML partially linear -0.0117 0.0018 -0.0153  -0.0081    0.000      NaN      87375              14008
+                  AIPW (ATE) -0.0095 0.0022 -0.0139  -0.0051    0.000      NaN      87375              14008
+AIPW (ATT, discounted users) -0.0067 0.0025 -0.0116  -0.0018    0.007     2.28      87375              14008
+
+causal_placebo
+                                      outcome  aipw_effect     se  p_value
+churned at an earlier renewal (pre-treatment)      -0.0016 0.0006   0.0077
+
+causal_overlap
+propensity_bin  control  treated
+   (0.0, 0.01]  1226783       38
+  (0.01, 0.05]     3898       67
+   (0.05, 0.1]     3939      293
+    (0.1, 0.2]     2492      327
+    (0.2, 0.4]      746      314
+    (0.4, 0.6]      731      707
+    (0.6, 0.8]      386      699
+   (0.8, 0.99]     1816    84968
+   (0.99, 1.0]      212   101863
+
+causal_heterogeneity
+       segment  n_treated     att     se  treated_churn
+ first renewal      28284 -0.0122 0.0053         0.0176
+later renewals      59091 -0.0041 0.0027         0.0131
+    auto-renew      87375 -0.0067 0.0025         0.0146
+    manual pay          0     NaN    NaN            NaN
+

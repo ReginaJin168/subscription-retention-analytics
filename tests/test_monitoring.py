@@ -22,3 +22,13 @@ def test_psi_zero_for_same_distribution_and_large_for_shift():
 
 def test_calibration_drift_threshold():
     assert calibration_drift(0.05, 0.055, "m") == [] and len(calibration_drift(0.05, 0.08, "m")) == 1
+
+def test_level_shift_on_a_falling_trend_is_caught():
+    # method 41 in 2016: churn trending down, then a 5x jump that the 12-month robust z misses
+    seg = _seg([0.10, 0.08, 0.06, 0.032, 0.033, 0.027, 0.022, 0.014, 0.010, 0.008, 0.0075, 0.0064, 0.0367])
+    a = segment_anomalies(seg, "2016-01-01")
+    assert len(a) == 1 and a[0].check == "segment_churn_level_shift" and a[0].severity == "warning"
+
+def test_small_relative_move_on_low_base_is_ignored():
+    seg = _seg([0.004, 0.005, 0.004, 0.005, 0.004, 0.005, 0.004, 0.013])  # 3x but < 1pp
+    assert segment_anomalies(seg, "2015-08-01") == []

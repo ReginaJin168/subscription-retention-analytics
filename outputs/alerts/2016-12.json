@@ -1,0 +1,20 @@
+[
+  {
+    "month": "2016-12-01",
+    "check": "segment_churn_level_shift",
+    "severity": "warning",
+    "segment": "auto-renew / method 41",
+    "value": 0.036743820178312285,
+    "threshold": 3.0,
+    "message": "churn 3.7% is 4.9x the last-3-month median 0.7%"
+  },
+  {
+    "month": "2016-12-01",
+    "check": "calibration_drift",
+    "severity": "warning",
+    "segment": "all",
+    "value": 0.695165632519484,
+    "threshold": 0.25,
+    "message": "predicted 3.20% vs observed 5.43% churn (70% off)"
+  }
+]

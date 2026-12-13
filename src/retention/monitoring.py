@@ -32,8 +32,11 @@ def psi(expected: np.ndarray, actual: np.ndarray, bins: int = 10) -> float:
 
 
 def segment_anomalies(seg: pd.DataFrame, month: str, lookback: int = 12, min_n: int = 5000,
-                      z: float = 6.0) -> list[Alert]:
-    """seg: [target_month, segment, n, churn_rate]. Compare `month` with the segment's previous `lookback` months."""
+                      z: float = 6.0, jump_ratio: float = 3.0, jump_abs: float = 0.01) -> list[Alert]:
+    """seg: [target_month, segment, n, churn_rate]. Two rules, either fires:
+    1. robust z against the segment's previous `lookback` months (catches spikes on a stable baseline);
+    2. level shift: >= `jump_ratio` x the median of the last 3 months and >= `jump_abs` higher. A trending segment
+       (e.g. method 41, churn falling 10% -> 0.6% over 2016) inflates the 12-month MAD and hides a 5x jump from rule 1."""
     seg = seg.assign(target_month=pd.to_datetime(seg.target_month))
     m = pd.Timestamp(month)
     alerts = []
@@ -44,10 +47,14 @@ def segment_anomalies(seg: pd.DataFrame, month: str, lookback: int = 12, min_n: 
             continue
         zz = robust_z(pd.concat([hist.churn_rate, cur.churn_rate])).iloc[-1]
         rate = cur.churn_rate.iloc[0]
-        if zz > z:
-            sev = "critical" if rate >= 0.5 else "warning"
+        recent = hist.sort_values("target_month").churn_rate.tail(3).median()
+        sev = "critical" if rate >= 0.5 else "warning"
+        if zz > z and rate - hist.churn_rate.median() >= jump_abs:   # statistically AND practically significant
             alerts.append(Alert(month, "segment_churn_anomaly", sev, str(s), float(rate), z,
                                 f"churn {rate:.1%} vs median {hist.churn_rate.median():.1%} over prior {len(hist)} months (robust z={zz:.0f})"))
+        elif rate >= jump_ratio * recent and rate - recent >= jump_abs:
+            alerts.append(Alert(month, "segment_churn_level_shift", sev, str(s), float(rate), jump_ratio,
+                                f"churn {rate:.1%} is {rate / recent:.1f}x the last-3-month median {recent:.1%}"))
     return alerts
 
 

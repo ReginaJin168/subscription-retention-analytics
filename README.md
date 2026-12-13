@@ -137,8 +137,7 @@ make report    # monthly HTML reports in outputs/reports/
 make eval      # AI analyst eval (calls the Claude API; costs money)
 ```
 
-Docs: `docs/memo.md` (one-page summary for a billing team), `docs/deep-dive.md` (every decision explained),
-`docs/interview-qa.md`.
+Docs: `docs/memo.md` (one-page summary for a billing team). Monthly reports: `outputs/reports/`.
 
 Raw data, the DuckDB warehouse and user-level scores are not in the repository (Kaggle competition rules).
 

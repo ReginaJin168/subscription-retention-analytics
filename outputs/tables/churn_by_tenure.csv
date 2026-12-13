@@ -1,16 +1,31 @@
-prior_cycles,renewal_mode,decisions,churn_rate
-0 (first renewal),auto_renew,2188375,0.14542571542811447
-0 (first renewal),cancelled,49134,0.7865429234338747
-0 (first renewal),manual,811062,0.381160749733066
-1-2,auto_renew,2003980,0.021587540793820297
-1-2,cancelled,13425,0.6017132216014898
-1-2,manual,510583,0.24407001408194162
-12+,auto_renew,3474300,0.011677748035575511
-12+,cancelled,8717,0.5556957668922795
-12+,manual,191030,0.09839815735748311
-3-5,auto_renew,2542343,0.0412430580767426
-3-5,cancelled,23794,0.6383542069429268
-3-5,manual,437318,0.17821127874910248
-6-11,auto_renew,3855904,0.01867992564130227
-6-11,cancelled,11504,0.6005737134909597
-6-11,manual,468216,0.1795666957130897
+prior_cycles,renewal_mode,population,decisions,churn_rate
+0 (first renewal),auto_renew,paid subscription,1953434,0.07243961147394792
+0 (first renewal),auto_renew,trial / free,234941,0.7522739751682337
+0 (first renewal),cancelled,paid subscription,26023,0.65745686508089
+0 (first renewal),cancelled,trial / free,23111,0.9318939033360737
+0 (first renewal),manual,paid subscription,685957,0.2888577563899778
+0 (first renewal),manual,trial / free,125105,0.8872626993325606
+1-2,auto_renew,paid subscription,1999795,0.020853137446588274
+1-2,auto_renew,trial / free,4185,0.372520908004779
+1-2,cancelled,paid subscription,12599,0.6083022462100167
+1-2,cancelled,trial / free,826,0.5012106537530266
+1-2,manual,paid subscription,495705,0.2303829898830958
+1-2,manual,trial / free,14878,0.7000940986691759
+12+,auto_renew,paid subscription,3470473,0.011526670860139237
+12+,auto_renew,trial / free,3827,0.14868042853409982
+12+,cancelled,paid subscription,8708,0.5556959118052366
+12+,cancelled,trial / free,9,0.5555555555555556
+12+,manual,paid subscription,186314,0.09123307963974796
+12+,manual,trial / free,4716,0.38146734520780323
+3-5,auto_renew,paid subscription,2539721,0.041028916168350776
+3-5,auto_renew,trial / free,2622,0.2486651411136537
+3-5,cancelled,paid subscription,23091,0.6415919622363692
+3-5,cancelled,trial / free,703,0.5320056899004267
+3-5,manual,paid subscription,429941,0.1723422516112676
+3-5,manual,trial / free,7377,0.5202656906601599
+6-11,auto_renew,paid subscription,3850939,0.01844277460640119
+6-11,auto_renew,trial / free,4965,0.2026183282980866
+6-11,cancelled,paid subscription,10939,0.6024316665143066
+6-11,cancelled,trial / free,565,0.5646017699115045
+6-11,manual,paid subscription,439380,0.14056397651235833
+6-11,manual,trial / free,28836,0.773859065057567

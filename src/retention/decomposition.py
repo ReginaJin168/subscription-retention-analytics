@@ -33,20 +33,20 @@ def run(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
     out["monthly_retention"] = monthly
 
     out["churn_by_mode"] = con.sql("""
-        select renewal_mode, count(*) as decisions, avg(is_churn::int) as churn_rate,
+        select case when current_plan_days >= 30 and not last_free then 'paid subscription' else 'trial / free' end as population, renewal_mode, count(*) as decisions, avg(is_churn::int) as churn_rate,
                sum(revenue_at_risk) filter (where is_churn) as churned_revenue
-        from fct_renewal_panel group by 1 order by decisions desc""").df()
+        from fct_renewal_panel group by all order by population, decisions desc""").df()   # trials churn 70-90%: never pool them with paid
 
     out["churn_by_type"] = con.sql("""
         select churn_type, count(*) as churners, sum(revenue_at_risk) as churned_monthly_revenue,
                sum(revenue_at_risk) / sum(sum(revenue_at_risk)) over () as revenue_share
-        from fct_renewal_panel where is_churn group by 1 order by 2 desc""").df()
+        from fct_renewal_panel where is_churn and current_plan_days >= 30 and not last_free group by 1 order by 2 desc""").df()   # paid only: trials never paid
 
     out["churn_by_tenure"] = con.sql("""
         select case when prior_renewal_cycles = 0 then '0 (first renewal)'
                     when prior_renewal_cycles <= 2 then '1-2' when prior_renewal_cycles <= 5 then '3-5'
                     when prior_renewal_cycles <= 11 then '6-11' else '12+' end as prior_cycles,
-               renewal_mode, count(*) as decisions, avg(is_churn::int) as churn_rate
+               renewal_mode, case when current_plan_days >= 30 and not last_free then 'paid subscription' else 'trial / free' end as population, count(*) as decisions, avg(is_churn::int) as churn_rate
         from fct_renewal_panel group by all order by all""").df()
 
     # trials (<= 7-day or free plans) are a conversion funnel, not subscriber retention: report them apart
@@ -79,7 +79,7 @@ def run(con: duckdb.DuckDBPyConnection) -> dict[str, pd.DataFrame]:
     # baseline churn excluding incident cells, so the trend is not dominated by outages
     excl = con.sql("""
         select p.target_month, avg(p.is_churn::int) as churn_rate_ex_incidents
-        from fct_renewal_panel p
+        from (select * from fct_renewal_panel where current_plan_days >= 30 and not last_free) p   -- paid, like the mart
         anti join (select * from incidents where severity = 'incident') i on i.target_month = p.target_month and i.payment_method_id = p.payment_method_id
                               and p.renewal_mode = 'auto_renew'
         group by 1 order by 1""").df()

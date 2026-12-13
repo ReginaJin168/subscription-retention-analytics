@@ -43,7 +43,8 @@ def run(con) -> dict[str, pd.DataFrame]:
     out = {}
     inc = pd.read_csv(TABLES / "billing_incidents.csv").query("severity == 'incident'")
     con.register("incidents", inc[["target_month", "payment_method_id"]].astype({"target_month": "datetime64[ns]"}))
-    base = """from fct_renewal_panel p anti join incidents i
+    # paid subscriptions only: a trial that ends without its first payment is a conversion miss, not lost revenue
+    base = """from (select * from fct_renewal_panel where current_plan_days >= 30 and not last_free) p anti join incidents i
               on i.target_month = p.target_month and i.payment_method_id = p.payment_method_id"""
     g = con.sql(f"select p.renewal_mode, p.payment_method_id, p.gap_days, p.revenue_at_risk, p.is_churn {base}").df()
 
@@ -65,7 +66,10 @@ def run(con) -> dict[str, pd.DataFrame]:
     # beyond the 30-day window: win-back survival by churn type (censored at data end)
     # billing-incident cohorts return en masse when the payment method is fixed; they are analysed in decomposition
     w = con.sql("""select w.churn_type, coalesce(w.days_to_return, w.days_observed) d, (w.return_date is not null)::int e
-                   from fct_winback w anti join incidents i
+                   from fct_winback w
+                   semi join (select msno, target_month from fct_renewal_panel where current_plan_days >= 30 and not last_free) pp
+                     on pp.msno = w.msno and pp.target_month = w.target_month
+                   anti join incidents i
                    on i.target_month = w.target_month and i.payment_method_id = w.payment_method_id""").df()
     rows, kms = [], []
     for ct, sub in w.groupby("churn_type"):

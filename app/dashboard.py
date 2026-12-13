@@ -41,7 +41,7 @@ paid = tp[tp.population == "paid subscription"]
 ct = t("churn_by_type")
 
 c = st.columns(4)
-c[0].metric("Renewal decisions", f"{mr.candidates.sum() / 1e6:.1f}M")
+c[0].metric("Paid renewal decisions", f"{mr.candidates.sum() / 1e6:.1f}M", "of 16.6M incl. trials", delta_color="off")
 c[1].metric("Paid-subscription churn (median month)", pct(paid.churn_rate.median()))
 c[2].metric("Churned revenue that was passive", pct(ct.set_index("churn_type").revenue_share["passive_lapse"]))
 c[3].metric("Biggest billing incident", "72,813 users", "method 39, Mar 2016", delta_color="off")
@@ -73,10 +73,10 @@ with tabs[0]:
         st.plotly_chart(fig, width='stretch')
     tn = t("churn_by_tenure")
     order = ["0 (first renewal)", "1-2", "3-5", "6-11", "12+"]
-    fig = px.bar(tn[tn.renewal_mode != "cancelled"], x="prior_cycles", y="churn_rate", color="renewal_mode",
+    fig = px.bar(tn[(tn.renewal_mode != "cancelled") & (tn.population == "paid subscription")], x="prior_cycles", y="churn_rate", color="renewal_mode",
                  barmode="group", category_orders={"prior_cycles": order}, color_discrete_map={"auto_renew": BLUE, "manual": ORANGE},
                  labels={"prior_cycles": "Renewals completed before this one", "churn_rate": "Churn rate", "renewal_mode": ""})
-    fig.update_layout(title="The first renewal is the cliff", yaxis_tickformat=".0%", height=360)
+    fig.update_layout(title="Paid subscriptions: churn is highest at the first renewal (trials excluded)", yaxis_tickformat=".0%", height=360)
     st.plotly_chart(fig, width='stretch')
     st.dataframe(ct.assign(revenue_share=ct.revenue_share.map(pct),
                            churned_monthly_revenue=ct.churned_monthly_revenue.map(twd)), hide_index=True)

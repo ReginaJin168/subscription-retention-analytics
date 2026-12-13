@@ -1,14 +1,17 @@
 churn_by_mode
-renewal_mode  decisions  churn_rate  churned_revenue
-  auto_renew   14064902    0.041164     8.288562e+07
-      manual    2418209    0.254143     7.292819e+07
-   cancelled     106574    0.691219     1.056741e+07
+       population renewal_mode  decisions  churn_rate  churned_revenue
+paid subscription   auto_renew   13814362    0.028842     5.642662e+07
+paid subscription       manual    2237297    0.207930     7.272486e+07
+paid subscription    cancelled      81360    0.627053     7.556832e+06
+     trial / free   auto_renew     250540    0.720548     2.645901e+07
+     trial / free       manual     180912    0.825645     2.033334e+05
+     trial / free    cancelled      25214    0.898271     3.010583e+06
 
 churn_by_type
        churn_type  churners  churned_monthly_revenue  revenue_share
-manual_nonrenewal    614571             7.292819e+07       0.438320
-    passive_lapse    578961             8.288562e+07       0.498167
-    active_cancel     73666             1.056741e+07       0.063513
+manual_nonrenewal    465202             7.272486e+07       0.531971
+    passive_lapse    398435             5.642662e+07       0.412752
+    active_cancel     51017             7.556832e+06       0.055277
 
 billing_incidents
 target_month  payment_method_id     n  churn_rate           z severity

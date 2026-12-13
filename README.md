@@ -21,16 +21,19 @@ churn, and runs all of it as a monitored monthly pipeline.
 **1. The two largest churn spikes were payment-method outages, not users leaving.** In March 2016, 99.8% of the 72,813
 auto-renew users on payment method 39 failed to renew in the same month. 93% came back, 95% of them on the same method,
 but after a median 138 days, costing about **NT$57.3M** while they were away. In April 2015 three methods failed together
-(68,980 users, **NT$28.5M**). Without those cells the spike months fall from 18.0% to 9.8% and from 19.2% to 6.0% churn.
+(68,980 users, **NT$28.5M**). Without those cells, paid-subscriber churn in the spike months falls from 15.2% to 6.4% and from 18.6% to 5.0%.
 
-**2. Passive churn is half of lost revenue, and it is recoverable only in the first days.** Churned monthly revenue
-splits **49.8%** passive lapse (auto-renew on, payment did not go through), 43.8% manual non-renewal, 6.4% active
-cancellation. Of auto-renewals not completed by the expiry date, 73% succeed on day 1 and 76.5% by day 3; after that
-the curve is nearly flat. Passive churners who miss the 30-day window rarely return: 34% within a year (outages
-excluded), fewer than manual non-renewers (46%).
+**2. Two-fifths of lost revenue is passive churn, and most of it is recovered in the first days.** Among paid
+subscriptions, churned monthly revenue splits 53.2% manual non-renewal, **41.3%** passive lapse (auto-renew on, payment
+did not go through) and 5.5% active cancellation. Of auto-renewals not completed by the expiry date, 79% succeed on day 1
+and 83% by day 3; after that the curve rises slowly (88% by day 29). Passive churners who miss the 30-day window are not
+lost for good: 56% return within a year (outages excluded), about as many as manual non-renewers (54%) and sooner
+(median 153 vs 265 days). They are a win-back segment, not a write-off.
 
-**3. The first renewal is the cliff.** Auto-renew users churn 14.5% at their first renewal and 1–4% afterwards; manual
-payers 38%, falling to 10% after 12 renewals. Paid-subscriber churn has a median of 4.6% a month.
+**3. The first renewal carries the risk.** Paid auto-renew subscribers churn 7.2% at their first renewal, 2.1% after
+1–2 renewals and 1.2% after 12+; manual payers 28.9%, falling to 9.1% after 12 renewals. Overall, auto-renew churns 2.9%
+per renewal and manual 20.8%. Paid-subscriber churn has a median of 4.6% a month. Free trials are a separate funnel
+(72–83% do not convert) and are excluded from every subscriber rate here.
 
 **4. A simple model ranks risk as well as a complex one, and no model sees payment shocks.** Test months Dec 2016 to
 Feb 2017, paid subscriptions only:
@@ -74,9 +77,9 @@ replicated labels are unchanged) and guarded by a dbt test.
 
 **7. Moving customers to auto-renew cut churn even with a 20% price rise.** In April 2016 payment method 36 switched from
 manual payment at NT$150 to auto-renew at NT$180; method 38 (manual, NT$149) did not change and had tracked it closely.
-Difference-in-differences (month fixed effects, user-clustered errors): **−4.4pp churn** (95% CI −4.7 to −4.1) and
-**+NT$24 kept revenue per renewal decision** (about +18%). Pre-trends are not perfectly flat; allowing a violation as large as
-the largest pre-period gap still leaves −2.2pp. What is identified is the package (auto-renew + price), not each part.
+Difference-in-differences on paid renewals (month fixed effects, user-clustered errors): **−4.4pp churn** (95% CI −4.8
+to −4.1) and **+NT$20 kept revenue per renewal decision** (about +14%). Pre-trends are not perfectly flat; allowing a
+violation as large as the largest pre-period gap still leaves −2.5pp. What is identified is the package (auto-renew + price), not each part.
 
 **8. Most of the first-renewal cliff is sorting, not loyalty.** A shifted-beta-geometric model (fitted on renewals 1–6,
 8% error predicting renewals 7–18) implies churn falls from 9.9% to 2.0% over 12 renewals purely because likely leavers

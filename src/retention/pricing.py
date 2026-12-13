@@ -34,7 +34,8 @@ def load(con) -> pd.DataFrame:
         select p.msno, p.target_month, c.pm, p.is_churn::int as churn, p.last_auto_renew::int as auto_renew,
                p.last_list_price as price, p.revenue_at_risk
         from fct_renewal_panel p join cohort c using (msno)
-        where p.target_month between ? and ?""", list(WINDOW)).df()
+        where p.target_month between ? and ? and p.current_plan_days >= 30 and not p.last_free   -- paid decisions only
+        """, list(WINDOW)).df()
 
 
 def event_study(df: pd.DataFrame) -> pd.DataFrame:

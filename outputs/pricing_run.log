@@ -1,0 +1,39 @@
+pricing_did
+                                      estimate     did     se  ci_low  ci_high  p_value  n_obs  n_users  max_pre_period_gap  effect_if_violation_as_large_as_pre  pretrend_joint_p
+      DiD: auto-renew at 180 vs manual at ~150 -0.0443 0.0016 -0.0475  -0.0412    0.000 739916   143005              0.0192                              -0.0251               0.0
+placebo: fake event Jan 2016 (pre-period only)  0.0046 0.0018  0.0010   0.0082    0.012 455280   133058                 NaN                                  NaN               NaN
+
+pricing_event_study
+  month  event_time    coef     se
+2015-10          -6  0.0039 0.0034
+2015-11          -5  0.0076 0.0033
+2015-12          -4  0.0080 0.0033
+2016-01          -3  0.0192 0.0031
+2016-02          -2  0.0167 0.0038
+2016-03          -1  0.0000 0.0000
+2016-04           0  0.0102 0.0038
+2016-05           1 -0.0242 0.0036
+2016-06           2 -0.0452 0.0036
+2016-07           3 -0.0391 0.0036
+2016-08           4 -0.0319 0.0036
+
+pricing_summary
+ pm                  period  decisions  churn  auto_renew_share  mean_list_price
+ 36     post (May-Aug 2016)      96771 0.0980            0.4011         176.0306
+ 36 pre (Oct 2015-Mar 2016)     145695 0.1121            0.1305         162.6336
+ 36   transition (Apr 2016)      29178 0.1870            0.0292         149.9613
+ 38     post (May-Aug 2016)     187865 0.1593            0.0348         154.9894
+ 38 pre (Oct 2015-Mar 2016)     309585 0.1295            0.0165         156.3044
+ 38   transition (Apr 2016)      64724 0.2019            0.0123         149.0048
+
+pricing_revenue
+                    group  kept_revenue_per_decision_pre  kept_revenue_per_decision_post  change
+                method 36                       144.4073                        158.7860 14.3787
+                method 38                       136.0666                        130.2929 -5.7737
+difference-in-differences                            NaN                             NaN 20.1524
+
+pricing_mechanism
+ auto_renew  decisions  churn  mean_list_price
+          0      57960 0.1402         177.1650
+          1      38811 0.0349         174.3364
+

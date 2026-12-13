@@ -1,4 +1,5 @@
--- monthly retention KPIs (the MBR series and the input to anomaly monitoring); *_share columns are shares of churners
+-- monthly retention KPIs for PAID subscriptions (the MBR series); *_share columns are shares of churners.
+-- Trials (<30-day or free plans) are a conversion funnel and churn 70-90%: pooling them distorts every rate.
 select
     target_month,
     count(*)                                                         as candidates,
@@ -11,4 +12,5 @@ select
     avg((churn_type = 'manual_nonrenewal')::int)                     as manual_nonrenewal_share,
     avg(last_discounted::int)                                        as discounted_share
 from {{ ref('fct_renewal_panel') }}
+where current_plan_days >= 30 and not last_free
 group by 1

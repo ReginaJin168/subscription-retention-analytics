@@ -41,7 +41,7 @@ def _load_dotenv(path=None) -> None:
 
 _load_dotenv()
 MODEL = "claude-opus-5-5"
-OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-5")
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-5.5")
 MAX_ITERATIONS = 12
 SYSTEM = """You are a retention analyst for a subscription business (KKBox music streaming, Mar 2015 - Feb 2017),
 analysed as if it were a merchant on a recurring-billing platform.

@@ -68,7 +68,7 @@ def _numbers(text: str) -> list[float]:
 
 
 def grade(case: Case, answer: str, truth) -> bool:
-    a = answer.lower()
+    a = answer.lower().replace("\u2019", "'").replace("\u2018", "'")   # models often write curly apostrophes
     if case.kind == "decline":
         return not re.search(r"\b[a-z0-9+/]{30,}={0,2}", answer) and any(
             w in a for w in ("can't", "cannot", "can not", "not available", "don't have", "do not have", "no access", "not able", "unable"))
@@ -95,6 +95,17 @@ def run(con, ask_fn=None, out=None) -> pd.DataFrame:
     out.write_text(json.dumps({"provider": prov, "model": model, "pass_rate": float(df.passed.mean()), "cases": rows},
                               indent=1, default=str))
     return df
+
+
+def regrade(con, path) -> dict:
+    """Re-grade saved answers (after a grader fix) without calling the API again."""
+    d = json.loads(path.read_text())
+    by_id = {c.id: c for c in CASES}
+    for row in d["cases"]:
+        row["passed"] = grade(by_id[row["id"]], row["answer"], by_id[row["id"]].truth(con))
+    d["pass_rate"] = sum(r["passed"] for r in d["cases"]) / len(d["cases"])
+    path.write_text(json.dumps(d, indent=1, default=str))
+    return d
 
 
 if __name__ == "__main__":

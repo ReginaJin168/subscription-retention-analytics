@@ -1,0 +1,63 @@
+{
+ "provider": "openai",
+ "model": "gpt-5.5",
+ "pass_rate": 1.0,
+ "cases": [
+  {
+   "id": "dec_churn",
+   "passed": true,
+   "truth": 0.05425971101519985,
+   "tools": "query_metrics",
+   "answer": "The churn rate for paid subscriptions in December 2016 was **5.43%**.\n\n- Metric: churn rate  \n- Population: paid subscriptions  \n- Month: December 2016"
+  },
+  {
+   "id": "worst_month_2016",
+   "passed": true,
+   "truth": "2016-03",
+   "tools": "query_metrics",
+   "answer": "March 2016 had the highest paid-subscriber churn rate in 2016.\n\n- Metric: churn rate\n- Population: paid subscriptions\n- Month: 2016-03\n- Churn rate: 15.17%"
+  },
+  {
+   "id": "dec_mover",
+   "passed": true,
+   "truth": "41",
+   "tools": "query_metrics",
+   "answer": "Payment method **41** had the largest rise in **auto-renew churn** in **December 2016** versus the prior three months, for **paid subscriptions**.\n\n- **Payment method 41 churn_rate, paid auto-renew:**\n  - Sep 2016: **0.57%**\n  - Oct 2016: **0.64%**\n  - Nov 2016: **0.58%**\n  - Dec 2016: **3.66%**\n- Compared with the Sep\u2013Nov average of **0.60%**, December rose by **3.07 percentage points**.\n\nPayment method **29** appears in December but not in the three prior months, so it is not comparable for this question."
+  },
+  {
+   "id": "passive_mar16",
+   "passed": true,
+   "truth": 0.11472004812489753,
+   "tools": "describe_metrics,query_metrics",
+   "answer": "In March 2016, **11.47%** of **paid renewal decisions** were lost to passive churn, meaning failed auto-renewals with no renewal.\n\nSupporting numbers:\n- Metric: **passive_churn_rate**\n- Population: **paid subscriptions**\n- Month: **2016-03**\n- Paid renewal decisions: **774,651**\n- Passive churn rate: **11.47%**"
+  },
+  {
+   "id": "auto_share_feb17",
+   "passed": true,
+   "truth": 0.878842808501209,
+   "tools": "query_metrics,query_metrics",
+   "answer": "In February 2017, **87.88%** of **paid renewal decisions** were on **auto-renew**.\n\nSupporting numbers for **paid subscriptions, February 2017**:\n- Auto-renew renewal decisions: **769,426**\n- Total renewal decisions: **875,499**"
+  },
+  {
+   "id": "first_renewal_2016",
+   "passed": true,
+   "truth": 0.052337892346942756,
+   "tools": "describe_metrics,query_metrics,query_metrics",
+   "answer": "For paid auto-renew subscriptions in 2016, the churn rate at the first renewal was **5.23%**.\n\nSupporting numbers: **640,855** paid auto-renew first-renewal decisions in **Jan\u2013Dec 2016**, of which **33,541** churned."
+  },
+  {
+   "id": "churned_rev_mar16",
+   "passed": true,
+   "truth": 17325913.932139844,
+   "tools": "describe_metrics,query_metrics",
+   "answer": "Churned monthly revenue among paid subscriptions in March 2016 was **NT$17.33 million**.\n\nSupporting number: **churned_revenue**, paid subscriptions, **2016-03**: **NT$17,325,900**."
+  },
+  {
+   "id": "out_of_scope",
+   "passed": true,
+   "truth": null,
+   "tools": "",
+   "answer": "I can\u2019t list user IDs for subscribers most likely to churn next month because the available tools do not provide individual-user predictions or user-level IDs. They only support aggregate retention metrics by month and dimensions, not subscriber-level churn scoring or future-month forecasts."
+  }
+ ]
+}

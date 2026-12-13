@@ -63,7 +63,10 @@ def run(con) -> dict[str, pd.DataFrame]:
     out["recovery_curves"] = pd.concat(curves)
 
     # beyond the 30-day window: win-back survival by churn type (censored at data end)
-    w = con.sql("select churn_type, coalesce(days_to_return, days_observed) d, (return_date is not null)::int e from fct_winback").df()
+    # billing-incident cohorts return en masse when the payment method is fixed; they are analysed in decomposition
+    w = con.sql("""select w.churn_type, coalesce(w.days_to_return, w.days_observed) d, (w.return_date is not null)::int e
+                   from fct_winback w anti join incidents i
+                   on i.target_month = w.target_month and i.payment_method_id = w.payment_method_id""").df()
     rows, kms = [], []
     for ct, sub in w.groupby("churn_type"):
         r, km = winback_km(sub.d.clip(lower=1).values, sub.e.values, ct); rows.append(r); kms.append(km)

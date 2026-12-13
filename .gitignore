@@ -9,3 +9,4 @@ dbt/logs/
 dbt/dbt_packages/
 .DS_Store
 *.egg-info/
+outputs/test_scores.parquet

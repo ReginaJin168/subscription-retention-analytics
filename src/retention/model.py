@@ -17,6 +17,7 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
+from retention.calibration import PlattCalibrator
 from retention.config import DB, FIGURES, ROOT, SEED, TABLES
 
 NUM = ["tenure_days", "days_since_last_txn", "expire_day_of_month", "current_plan_days", "last_list_price",
@@ -82,26 +83,6 @@ def fit_lgbm(train: pd.DataFrame, valid: pd.DataFrame, features: list[str]) -> l
     m.fit(train[features], train.is_churn, eval_set=[(valid[features], valid.is_churn)],
           callbacks=[lgb.early_stopping(100, verbose=False)])
     return m
-
-
-class PlattCalibrator:
-    """Logistic recalibration on the logit of the raw score. Strictly monotone, so ranking metrics are unchanged
-    (isotonic regression's step function creates ties and lowered test PR-AUC from 0.31 to 0.27)."""
-
-    def fit(self, p: np.ndarray, y: np.ndarray) -> "PlattCalibrator":
-        self.lr = LogisticRegression(C=1e6).fit(self._logit(p), y)
-        return self
-
-    def predict(self, p: np.ndarray) -> np.ndarray:
-        return self.lr.predict_proba(self._logit(p))[:, 1]
-
-    @staticmethod
-    def _logit(p):
-        p = np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
-        return np.log(p / (1 - p)).reshape(-1, 1)
-
-
-PlattCalibrator.__module__ = "retention.model"  # keep pickles loadable when trained via `python -m`
 
 
 def fit_calibrator(p_valid: np.ndarray, y_valid: np.ndarray) -> PlattCalibrator:

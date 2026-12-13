@@ -4,7 +4,7 @@ DBT     := cd dbt && ../.venv/bin/dbt
 export RET_DB      := $(CURDIR)/warehouse.duckdb
 export RET_PQ_DIR  := $(CURDIR)/data/parquet
 
-.PHONY: setup data dbt decomposition model causal passive monitor test all dagster
+.PHONY: setup data dbt decomposition model causal passive monitor test all dagster dashboard
 
 setup:          ## create the environment
 	uv venv --python 3.12 && uv pip install -e .
@@ -28,6 +28,9 @@ monitor:        ## replay the monthly monitor over the post-training months
 
 test:           ## unit + fixture tests (no Kaggle data needed)
 	.venv/bin/pytest -q
+
+dashboard:      ## Streamlit dashboard on the aggregate tables
+	.venv/bin/streamlit run app/dashboard.py
 
 dagster:        ## open the Dagster UI (asset graph, runs, checks, schedule)
 	.venv/bin/dagster dev -m retention.orchestration

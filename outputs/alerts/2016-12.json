@@ -13,8 +13,8 @@
     "check": "calibration_drift",
     "severity": "warning",
     "segment": "all",
-    "value": 0.695165632519484,
+    "value": 0.6984897685290326,
     "threshold": 0.25,
-    "message": "predicted 3.20% vs observed 5.43% churn (70% off)"
+    "message": "predicted 3.19% vs observed 5.43% churn (70% off)"
   }
 ]

@@ -41,3 +41,50 @@ def test_eval_harness_with_a_perfect_fake_model(monkeypatch, tmp_path):
     finally:
         analyst_eval.CASES = saved
     assert df.passed.all() and len(df) == 3
+
+
+def test_openai_backend_runs_tools_and_returns_answer():
+    import json as _json
+    from types import SimpleNamespace as NS
+    from retention.analyst import ask_openai
+    seen = []
+
+    class FakeCompletions:
+        def __init__(self):
+            self.turn = 0
+        def create(self, model, messages, tools):
+            seen.append(messages)
+            self.turn += 1
+            if self.turn == 1:
+                call = NS(id="c1", function=NS(name="query_metrics", arguments=_json.dumps(
+                    {"metrics": ["churn_rate"], "start": "2016-12", "end": "2016-12"})))
+                msg = NS(content=None, refusal=None, tool_calls=[call])
+                return NS(choices=[NS(message=msg, finish_reason="tool_calls")])
+            tool_msg = messages[-1]
+            assert tool_msg["role"] == "tool" and tool_msg["content"].startswith("churn_rate")
+            return NS(choices=[NS(message=NS(content="Churn was 5.43%.", refusal=None, tool_calls=None), finish_reason="stop")])
+
+    client = NS(chat=NS(completions=FakeCompletions()))
+    r = ask_openai("December churn?", tiny_panel(), client=client)
+    assert r["answer"] == "Churn was 5.43%." and [c["tool"] for c in r["tool_calls"]] == ["query_metrics"]
+    assert seen[0][0]["role"] == "system"
+
+
+def test_openai_backend_reports_bad_tool_arguments_to_the_model():
+    from retention.analyst import _run_tool, make_tools
+    tools = {t.name: t for t in make_tools(tiny_panel())}
+    assert _run_tool(tools, "query_metrics", "{not json").startswith("ERROR")
+    assert _run_tool(tools, "drop_table", "{}").startswith("ERROR")
+
+
+def test_dotenv_loader_fills_only_unset_and_nonempty(tmp_path, monkeypatch):
+    from retention.analyst import _load_dotenv
+    f = tmp_path / ".env"
+    f.write_text("# comment\nX_ANALYST_A=from_file\nX_ANALYST_B=from_file\nX_ANALYST_EMPTY=\n")
+    monkeypatch.delenv("X_ANALYST_A", raising=False); monkeypatch.setenv("X_ANALYST_B", "already_set")
+    monkeypatch.delenv("X_ANALYST_EMPTY", raising=False)
+    _load_dotenv(f)
+    import os
+    assert os.environ["X_ANALYST_A"] == "from_file" and os.environ["X_ANALYST_B"] == "already_set"
+    assert "X_ANALYST_EMPTY" not in os.environ
+    monkeypatch.delenv("X_ANALYST_A")

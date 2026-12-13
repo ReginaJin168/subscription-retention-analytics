@@ -1,7 +1,9 @@
 """Evaluation set for the AI analyst. Ground truth is computed from the metric layer at run time, so the eval stays
 correct if the data is rebuilt. Grading is deterministic: the expected number (or label) must appear in the answer.
 
-    python -m retention.analyst_eval          # calls the Claude API once per case: costs money, needs credentials
+    python -m retention.analyst_eval                          # Claude (default)
+    ANALYST_PROVIDER=openai python -m retention.analyst_eval  # OpenAI; needs OPENAI_API_KEY
+Each run calls the API once per case: it costs money on your account. Results are saved per provider.
 """
 import json
 import re
@@ -79,8 +81,9 @@ def grade(case: Case, answer: str, truth) -> bool:
 
 
 def run(con, ask_fn=None, out=None) -> pd.DataFrame:
-    from retention.analyst import ask
+    from retention.analyst import MODEL, OPENAI_MODEL, ask, provider
     ask_fn = ask_fn or (lambda q: ask(q, con))
+    prov = provider(); model = OPENAI_MODEL if prov == "openai" else MODEL
     rows = []
     for case in CASES:
         truth = case.truth(con)
@@ -88,8 +91,9 @@ def run(con, ask_fn=None, out=None) -> pd.DataFrame:
         rows.append({"id": case.id, "passed": grade(case, r["answer"], truth), "truth": truth,
                      "tools": ",".join(c["tool"] for c in r["tool_calls"]), "answer": r["answer"]})
     df = pd.DataFrame(rows)
-    out = out or ROOT / "outputs" / "analyst_eval.json"
-    out.write_text(json.dumps({"pass_rate": float(df.passed.mean()), "cases": rows}, indent=1, default=str))
+    out = out or ROOT / "outputs" / f"analyst_eval_{prov}.json"
+    out.write_text(json.dumps({"provider": prov, "model": model, "pass_rate": float(df.passed.mean()), "cases": rows},
+                              indent=1, default=str))
     return df
 
 

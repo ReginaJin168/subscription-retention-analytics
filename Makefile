@@ -25,7 +25,7 @@ pricing:       ; $(PY) -m retention.pricing
 ltv:           ; $(PY) -m retention.ltv
 policy:        ; $(PY) -m retention.policy
 report:        ; $(PY) -m retention.report 2016-09 2016-10 2016-11 2016-12 2017-01 2017-02
-eval:           ## AI analyst eval: calls the Claude API (costs money; run `ant auth login` first)
+eval:           ## AI analyst eval: calls the API (costs money). Provider and key come from .env (see .env.example)
 	$(PY) -m retention.analyst_eval
 
 monitor:        ## replay the monthly monitor over the post-training months

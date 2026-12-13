@@ -16,3 +16,6 @@ docs/specs/
 docs/plans/
 docs/deep-dive.md
 docs/interview-qa.md
+
+# local secrets (API keys) — never commit
+.env

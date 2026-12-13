@@ -6,8 +6,14 @@ number it reports comes from the same definitions as the dashboard and the month
 
     ant auth login                     # or export ANTHROPIC_API_KEY=... (Claude Console account)
     python -m retention.analyst "Why did churn rise in December 2016?"
+
+The same tools and system prompt also run on OpenAI's chat-completions API, for comparison:
+
+    export OPENAI_API_KEY=...          # in your own terminal; OPENAI_MODEL overrides the default model
+    ANALYST_PROVIDER=openai python -m retention.analyst "..."
 """
 import json
+import os
 import sys
 
 import anthropic
@@ -17,7 +23,26 @@ from anthropic import beta_tool
 from retention.config import ALERTS, DB
 from retention.metrics import MetricError, describe, query
 
+
+
+def _load_dotenv(path=None) -> None:
+    """Read KEY=VALUE lines from the repo's .env (gitignored) without overriding variables already set."""
+    from retention.config import ROOT
+    f = path or ROOT / ".env"
+    if not f.exists():
+        return
+    for line in f.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            if v.strip() and k.strip() not in os.environ:
+                os.environ[k.strip()] = v.strip().strip('"').strip("'")
+
+
+_load_dotenv()
 MODEL = "claude-opus-5-5"
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-5")
+MAX_ITERATIONS = 12
 SYSTEM = """You are a retention analyst for a subscription business (KKBox music streaming, Mar 2015 - Feb 2017),
 analysed as if it were a merchant on a recurring-billing platform.
 
@@ -70,7 +95,16 @@ def make_tools(con: duckdb.DuckDBPyConnection) -> list:
     return [describe_metrics, query_metrics, get_alerts]
 
 
-def ask(question: str, con: duckdb.DuckDBPyConnection, client: anthropic.Anthropic | None = None) -> dict:
+def provider() -> str:
+    return os.environ.get("ANALYST_PROVIDER", "anthropic").lower()
+
+
+def ask(question: str, con: duckdb.DuckDBPyConnection, client=None) -> dict:
+    """Answer one question with the configured provider (ANALYST_PROVIDER = anthropic | openai)."""
+    return ask_openai(question, con, client) if provider() == "openai" else ask_claude(question, con, client)
+
+
+def ask_claude(question: str, con: duckdb.DuckDBPyConnection, client: anthropic.Anthropic | None = None) -> dict:
     """Answer one question. Returns the answer text, the tool calls made, and the stop reason."""
     client = client or anthropic.Anthropic()
     runner = client.beta.messages.tool_runner(
@@ -81,7 +115,7 @@ def ask(question: str, con: duckdb.DuckDBPyConnection, client: anthropic.Anthrop
         output_config={"effort": "medium"},
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",            # on a safety decline, the API reruns the request on a fallback model
-        max_iterations=12,
+        max_iterations=MAX_ITERATIONS,
         tools=make_tools(con),
         messages=[{"role": "user", "content": question}],
     )
@@ -95,6 +129,43 @@ def ask(question: str, con: duckdb.DuckDBPyConnection, client: anthropic.Anthrop
         return {"answer": "The model declined to answer this request.", "tool_calls": calls, "stop_reason": "refusal"}
     text = "".join(b.text for b in final.content if b.type == "text").strip()
     return {"answer": text, "tool_calls": calls, "stop_reason": final.stop_reason}
+
+
+def _run_tool(tools: dict, name: str, raw_args: str) -> str:
+    if name not in tools:
+        return f"ERROR: unknown tool {name}"
+    try:
+        args = json.loads(raw_args or "{}")
+        return tools[name].call(args)
+    except Exception as e:  # bad JSON or arguments: tell the model, let it retry
+        return f"ERROR: {type(e).__name__}: {e}"
+
+
+def ask_openai(question: str, con: duckdb.DuckDBPyConnection, client=None) -> dict:
+    """Same tools, prompt and output shape as ask_claude, on OpenAI's chat-completions tool calling."""
+    if client is None:
+        from openai import OpenAI
+        client = OpenAI()
+    tools = {t.name: t for t in make_tools(con)}
+    specs = [{"type": "function", "function": {"name": t.name, "description": t.description,
+                                               "parameters": t.input_schema}} for t in tools.values()]
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
+    calls = []
+    for _ in range(MAX_ITERATIONS):
+        choice = client.chat.completions.create(model=OPENAI_MODEL, messages=messages, tools=specs).choices[0]
+        msg = choice.message
+        if getattr(msg, "refusal", None):
+            return {"answer": "The model declined to answer this request.", "tool_calls": calls, "stop_reason": "refusal"}
+        if not msg.tool_calls:
+            return {"answer": (msg.content or "").strip(), "tool_calls": calls, "stop_reason": choice.finish_reason}
+        messages.append({"role": "assistant", "content": msg.content,
+                         "tool_calls": [{"id": c.id, "type": "function",
+                                         "function": {"name": c.function.name, "arguments": c.function.arguments}}
+                                        for c in msg.tool_calls]})
+        for c in msg.tool_calls:
+            calls.append({"tool": c.function.name, "input": c.function.arguments})
+            messages.append({"role": "tool", "tool_call_id": c.id, "content": _run_tool(tools, c.function.name, c.function.arguments)})
+    return {"answer": "", "tool_calls": calls, "stop_reason": "max_iterations"}
 
 
 if __name__ == "__main__":

@@ -134,7 +134,7 @@ make dashboard # Streamlit on the aggregate tables
 make dagster   # asset graph, runs and checks in the Dagster UI
 make test      # pytest; needs no Kaggle data (label tests run dbt on fixtures)
 make report    # monthly HTML reports in outputs/reports/
-make eval      # AI analyst eval (calls the Claude API; costs money)
+make eval      # AI analyst eval (calls Claude or OpenAI per .env; costs money)
 ```
 
 Docs: `docs/memo.md` (one-page summary for a billing team). Monthly reports: `outputs/reports/`.
@@ -146,5 +146,6 @@ Raw data, the DuckDB warehouse and user-level scores are not in the repository (
 - Prices are list prices of the last plan; revenue figures are monthly-equivalent and ignore taxes and app-store fees.
 - The causal estimate holds only where discounted and full-price users overlap; KKBox's targeting rule is unknown.
 - Retry timing is observed, not experimented on; the recovery-revenue figures are scenarios with stated assumptions.
-- The AI analyst's eval runs against the live API (`make eval`, needs `ant auth login` or `ANTHROPIC_API_KEY`); its
-  harness and grader are unit-tested offline.
+- The AI analyst's eval runs against the live API (`make eval`); its harness and grader are unit-tested offline. It uses
+  Claude by default (`ant auth login` or `ANTHROPIC_API_KEY`); set `ANALYST_PROVIDER=openai` and `OPENAI_API_KEY` in a
+  local `.env` (copy `.env.example`; gitignored) to run the same tools and eval on OpenAI.

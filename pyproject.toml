@@ -8,6 +8,7 @@ dependencies = [
   "matplotlib>=3.8", "plotly>=5.24", "streamlit>=1.40",
   "dbt-core>=1.11", "dbt-duckdb>=1.9", "kaggle>=1.8", "py7zr>=0.22", "pytest>=8", "joblib",
   "dagster>=1.9", "dagster-dbt>=0.25", "dagster-webserver>=1.9", "tabulate", "anthropic>=1.14",
+    "openai>=2.0",
 ]
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,0 +1,50 @@
+/Users/yubingjin/subscription-retention-analytics/src/retention/model.py:60: Pandas4Warning: Constructing a Categorical with a dtype and values containing non-null entries not in that dtype's categories is deprecated and will raise in a future version.
+  s[k][c] = pd.Categorical(s[k][c].astype(str), categories=s["train"][c].cat.categories)
+/Users/yubingjin/subscription-retention-analytics/src/retention/model.py:60: Pandas4Warning: Constructing a Categorical with a dtype and values containing non-null entries not in that dtype's categories is deprecated and will raise in a future version.
+  s[k][c] = pd.Categorical(s[k][c].astype(str), categories=s["train"][c].cat.categories)
+/Users/yubingjin/subscription-retention-analytics/.venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/yubingjin/subscription-retention-analytics/.venv/lib/python3.12/site-packages/lightgbm/sklearn.py:1106: LGBMDeprecationWarning: The argument 'eval_set' is deprecated, use 'eval_X' and 'eval_y' instead.
+  eval_set = _validate_eval_set_Xy(eval_set=eval_set, eval_X=eval_X, eval_y=eval_y)
+/Users/yubingjin/subscription-retention-analytics/.venv/lib/python3.12/site-packages/lightgbm/sklearn.py:1106: LGBMDeprecationWarning: The argument 'eval_set' is deprecated, use 'eval_X' and 'eval_y' instead.
+  eval_set = _validate_eval_set_Xy(eval_set=eval_set, eval_X=eval_X, eval_y=eval_y)
+/Users/yubingjin/subscription-retention-analytics/.venv/lib/python3.12/site-packages/shap/explainers/_tree.py:578: UserWarning: LightGBM binary classifier with TreeExplainer shap values output has changed to a list of ndarray
+  warnings.warn(
+/Users/yubingjin/subscription-retention-analytics/src/retention/model.py:193: UserWarning: obj.round has no effect with datetime, timedelta, or period dtypes. Use obj.dt.round(...) instead.
+  print(k); print(r[k].round(4).to_string(index=False)); print()
+model_metrics
+                     model  roc_auc  pr_auc  log_loss  brier  churn_capture_top10  revenue_capture_top10  best_iteration
+rule: mode x first renewal   0.8157  0.3017    0.1624 0.0430               0.5683                 0.5126             NaN
+       logistic regression   0.8207  0.4969    0.1481 0.0367               0.6453                 0.6021             NaN
+            LightGBM (raw)   0.8134  0.5062    0.1538 0.0367               0.6463                 0.5977            77.0
+       LightGBM + isotonic   0.8134  0.4912    0.1565 0.0368               0.6463                 0.5976            77.0
+
+metrics_by_month
+target_month      n  churn_rate  mean_pred  roc_auc  pr_auc  log_loss  brier  churn_capture_top10  revenue_capture_top10
+  2016-12-01 880724      0.0811      0.059   0.7589  0.5830    0.2233 0.0472               0.6110                 0.4523
+  2017-01-01 867529      0.0451      0.042   0.8746  0.4029    0.1250 0.0325               0.6916                 0.6903
+  2017-02-01 879537      0.0395      0.036   0.8564  0.3256    0.1208 0.0306               0.6606                 0.6721
+
+leakage_check
+                                           setup  roc_auc  pr_auc  log_loss  brier  churn_capture_top10  revenue_capture_top10
+           point-in-time features (this project)   0.8134  0.5062    0.1538 0.0367               0.6463                 0.5977
++ n_txn_all_time counted over full table (leaky)   0.9097  0.7971    0.1084 0.0235               0.8148                 0.7998
+
+usage_value
+                features  roc_auc_mean  pr_auc_mean  log_loss_mean  brier_mean  churn_capture_top10_mean  revenue_capture_top10_mean  roc_auc_sd  pr_auc_sd
+       transactions only        0.9017       0.6167         0.1543      0.0413                    0.6617                      0.6652      0.0016     0.0043
+transactions + listening        0.9143       0.6358         0.1484      0.0402                    0.6726                      0.6748      0.0015     0.0043
+
+                feature  mean_abs_shap
+           renewal_mode         0.4624
+      payment_method_id         0.3545
+              n_txn_90d         0.2975
+     monthly_list_price         0.2463
+    days_since_last_txn         0.2092
+       last_amount_paid         0.1284
+           monthly_paid         0.1037
+         registered_via         0.0869
+               n_manual         0.0791
+days_since_registration         0.0747
+        last_auto_renew         0.0626
+                 n_free         0.0572

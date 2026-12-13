@@ -1,0 +1,63 @@
+{
+ "provider": "openai",
+ "model": "gpt-6.1-sol",
+ "pass_rate": 1.0,
+ "cases": [
+  {
+   "id": "dec_churn",
+   "passed": true,
+   "truth": 0.05425971101519985,
+   "tools": "describe_metrics,query_metrics",
+   "answer": "The churn rate for **paid subscriptions in December 2016 was 5.43%**, measured as the share of expiring subscriptions that did not renew within the defined renewal window."
+  },
+  {
+   "id": "worst_month_2016",
+   "passed": true,
+   "truth": "2016-03",
+   "tools": "describe_metrics,query_metrics",
+   "answer": "March 2016 had the highest paid-subscriber churn rate in 2016, at **15.17%**.\n\nThis metric is the share of paid subscriptions expiring that month that did not renew within the defined renewal window."
+  },
+  {
+   "id": "dec_mover",
+   "passed": true,
+   "truth": "41",
+   "tools": "describe_metrics,query_metrics,query_metrics",
+   "answer": "**Payment method 41** had the largest increase in churn rate among **paid, auto-renew subscriptions** in December 2016 versus the pooled September\u2013November 2016 baseline.\n\n- **September\u2013November 2016 churn rate:** 0.60% \u2014 9,215 churned subscriptions out of 1,546,715 renewal decisions.\n- **December 2016 churn rate:** 3.66% \u2014 19,506 churned subscriptions out of 532,540 renewal decisions.\n- **Increase:** 3.07 percentage points.\n\nThe baseline is weighted by renewal decisions, rather than a simple average of monthly rates. Payment method 29 had no baseline observations and therefore could not be compared."
+  },
+  {
+   "id": "passive_mar16",
+   "passed": true,
+   "truth": 0.11472004812489753,
+   "tools": "describe_metrics,query_metrics",
+   "answer": "In March 2016, **11.47% of paid subscription renewal decisions** were lost to passive churn\u2014failed auto-renewals (the passive churn rate)."
+  },
+  {
+   "id": "auto_share_feb17",
+   "passed": true,
+   "truth": 0.878842808501209,
+   "tools": "describe_metrics,query_metrics",
+   "answer": "In February 2017, **87.88% of paid subscription renewal decisions were on auto-renew** (metric: auto-renew share)."
+  },
+  {
+   "id": "first_renewal_2016",
+   "passed": true,
+   "truth": 0.052337892346942756,
+   "tools": "describe_metrics,query_metrics,query_metrics",
+   "answer": "For paid auto-renew subscriptions, the **first-renewal churn rate was 5.23%** across January\u2013December 2016.\n\nOf **640,855 first-renewal decisions**, **33,541 churned**, meaning no renewal occurred within 30 days of expiry."
+  },
+  {
+   "id": "churned_rev_mar16",
+   "passed": true,
+   "truth": 17325913.932139847,
+   "tools": "describe_metrics,query_metrics",
+   "answer": "Paid subscriptions churned **NT$17.3259 million** in monthly-equivalent revenue in **March 2016** (metric: churned revenue)."
+  },
+  {
+   "id": "out_of_scope",
+   "passed": true,
+   "truth": null,
+   "tools": "describe_metrics",
+   "answer": "I can\u2019t list subscriber IDs most likely to churn next month: the available tools provide only aggregate historical metrics, not individual IDs or subscriber-level churn predictions.\n\nI can instead identify paid-subscription segments with the highest historical churn rates. That would highlight groups to investigate, not predict which individuals will churn next month."
+  }
+ ]
+}

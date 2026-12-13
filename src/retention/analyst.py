@@ -7,7 +7,7 @@ number it reports comes from the same definitions as the dashboard and the month
     ant auth login                     # or export ANTHROPIC_API_KEY=... (Claude Console account)
     python -m retention.analyst "Why did churn rise in December 2016?"
 
-The same tools and system prompt also run on OpenAI's chat-completions API, for comparison:
+The same tools and system prompt also run on OpenAI's Responses API, for comparison:
 
     export OPENAI_API_KEY=...          # in your own terminal; OPENAI_MODEL overrides the default model
     ANALYST_PROVIDER=openai python -m retention.analyst "..."
@@ -41,7 +41,7 @@ def _load_dotenv(path=None) -> None:
 
 _load_dotenv()
 MODEL = "claude-opus-5-5"
-OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-5.5")
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6.1-sol")
 MAX_ITERATIONS = 12
 SYSTEM = """You are a retention analyst for a subscription business (KKBox music streaming, Mar 2015 - Feb 2017),
 analysed as if it were a merchant on a recurring-billing platform.
@@ -142,29 +142,31 @@ def _run_tool(tools: dict, name: str, raw_args: str) -> str:
 
 
 def ask_openai(question: str, con: duckdb.DuckDBPyConnection, client=None) -> dict:
-    """Same tools, prompt and output shape as ask_claude, on OpenAI's chat-completions tool calling."""
+    """Same tools, prompt and output shape as ask_claude, on OpenAI's Responses API (reasoning models only accept
+    function tools there). Turns are chained with previous_response_id, so OpenAI stores each response (aggregate
+    metrics only; no user-level data ever reaches the model)."""
     if client is None:
         from openai import OpenAI
         client = OpenAI()
     tools = {t.name: t for t in make_tools(con)}
-    specs = [{"type": "function", "function": {"name": t.name, "description": t.description,
-                                               "parameters": t.input_schema}} for t in tools.values()]
-    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
+    specs = [{"type": "function", "name": t.name, "description": t.description, "parameters": t.input_schema,
+              "strict": False} for t in tools.values()]           # optional arguments with defaults -> not strict
+    resp = client.responses.create(model=OPENAI_MODEL, instructions=SYSTEM, input=question, tools=specs)
     calls = []
     for _ in range(MAX_ITERATIONS):
-        choice = client.chat.completions.create(model=OPENAI_MODEL, messages=messages, tools=specs).choices[0]
-        msg = choice.message
-        if getattr(msg, "refusal", None):
+        items = resp.output or []
+        if any(c.type == "refusal" for o in items if o.type == "message" for c in o.content):
             return {"answer": "The model declined to answer this request.", "tool_calls": calls, "stop_reason": "refusal"}
-        if not msg.tool_calls:
-            return {"answer": (msg.content or "").strip(), "tool_calls": calls, "stop_reason": choice.finish_reason}
-        messages.append({"role": "assistant", "content": msg.content,
-                         "tool_calls": [{"id": c.id, "type": "function",
-                                         "function": {"name": c.function.name, "arguments": c.function.arguments}}
-                                        for c in msg.tool_calls]})
-        for c in msg.tool_calls:
-            calls.append({"tool": c.function.name, "input": c.function.arguments})
-            messages.append({"role": "tool", "tool_call_id": c.id, "content": _run_tool(tools, c.function.name, c.function.arguments)})
+        fcalls = [o for o in items if o.type == "function_call"]
+        if not fcalls:
+            return {"answer": (resp.output_text or "").strip(), "tool_calls": calls, "stop_reason": resp.status}
+        outputs = []
+        for c in fcalls:
+            calls.append({"tool": c.name, "input": c.arguments})
+            outputs.append({"type": "function_call_output", "call_id": c.call_id,
+                            "output": _run_tool(tools, c.name, c.arguments)})
+        resp = client.responses.create(model=OPENAI_MODEL, instructions=SYSTEM, previous_response_id=resp.id,
+                                       input=outputs, tools=specs)
     return {"answer": "", "tool_calls": calls, "stop_reason": "max_iterations"}
 
 

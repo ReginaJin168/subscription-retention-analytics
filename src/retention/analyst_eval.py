@@ -91,7 +91,7 @@ def run(con, ask_fn=None, out=None) -> pd.DataFrame:
         rows.append({"id": case.id, "passed": grade(case, r["answer"], truth), "truth": truth,
                      "tools": ",".join(c["tool"] for c in r["tool_calls"]), "answer": r["answer"]})
     df = pd.DataFrame(rows)
-    out = out or ROOT / "outputs" / f"analyst_eval_{prov}.json"
+    out = out or ROOT / "outputs" / f"analyst_eval_{prov}_{model}.json"   # one file per model, so runs can be compared
     out.write_text(json.dumps({"provider": prov, "model": model, "pass_rate": float(df.passed.mean()), "cases": rows},
                               indent=1, default=str))
     return df

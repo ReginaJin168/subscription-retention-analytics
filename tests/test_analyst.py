@@ -50,25 +50,34 @@ def test_openai_backend_runs_tools_and_returns_answer():
     from retention.analyst import ask_openai
     seen = []
 
-    class FakeCompletions:
-        def __init__(self):
-            self.turn = 0
-        def create(self, model, messages, tools):
-            seen.append(messages)
-            self.turn += 1
-            if self.turn == 1:
-                call = NS(id="c1", function=NS(name="query_metrics", arguments=_json.dumps(
-                    {"metrics": ["churn_rate"], "start": "2016-12", "end": "2016-12"})))
-                msg = NS(content=None, refusal=None, tool_calls=[call])
-                return NS(choices=[NS(message=msg, finish_reason="tool_calls")])
-            tool_msg = messages[-1]
-            assert tool_msg["role"] == "tool" and tool_msg["content"].startswith("churn_rate")
-            return NS(choices=[NS(message=NS(content="Churn was 5.43%.", refusal=None, tool_calls=None), finish_reason="stop")])
+    class FakeResponses:
+        def create(self, model, instructions, input, tools, previous_response_id=None):
+            seen.append({"input": input, "prev": previous_response_id, "instructions": instructions, "tools": tools})
+            if previous_response_id is None:
+                call = NS(type="function_call", call_id="c1", name="query_metrics", arguments=_json.dumps(
+                    {"metrics": ["churn_rate"], "start": "2016-12", "end": "2016-12"}))
+                return NS(id="r1", output=[NS(type="reasoning"), call], output_text="", status="completed")
+            out = input[0]
+            assert previous_response_id == "r1" and out["type"] == "function_call_output" and out["call_id"] == "c1"
+            assert out["output"].startswith("churn_rate")
+            msg = NS(type="message", content=[NS(type="output_text", text="Churn was 5.43%.")])
+            return NS(id="r2", output=[msg], output_text="Churn was 5.43%.", status="completed")
 
-    client = NS(chat=NS(completions=FakeCompletions()))
-    r = ask_openai("December churn?", tiny_panel(), client=client)
+    r = ask_openai("December churn?", tiny_panel(), client=NS(responses=FakeResponses()))
     assert r["answer"] == "Churn was 5.43%." and [c["tool"] for c in r["tool_calls"]] == ["query_metrics"]
-    assert seen[0][0]["role"] == "system"
+    assert seen[0]["instructions"] and all(t["strict"] is False and t["type"] == "function" for t in seen[0]["tools"])
+
+
+def test_openai_backend_reports_refusals():
+    from types import SimpleNamespace as NS
+    from retention.analyst import ask_openai
+
+    class Refuses:
+        def create(self, **kw):
+            return NS(id="r1", output=[NS(type="message", content=[NS(type="refusal", refusal="no")])],
+                      output_text="", status="completed")
+
+    assert ask_openai("q", tiny_panel(), client=NS(responses=Refuses()))["stop_reason"] == "refusal"
 
 
 def test_openai_backend_reports_bad_tool_arguments_to_the_model():

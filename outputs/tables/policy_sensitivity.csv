@@ -1,0 +1,13 @@
+months_kept,policy,gain_vs_no_discount_per_1000
+6,discount everyone,-10622.40741209789
+6,first renewal only,969.0820629855074
+6,uplift model: predicted gain > cost,8204.889915130689
+12,discount everyone,8755.185175804212
+12,first renewal only,16694.978654178256
+12,uplift model: predicted gain > cost,21960.587258137002
+24,discount everyone,47510.37035160843
+24,first renewal only,48146.77183656376
+24,uplift model: predicted gain > cost,49471.98194414963
+36,discount everyone,86265.55552741264
+36,first renewal only,79598.56501894926
+36,uplift model: predicted gain > cost,76983.37663016225

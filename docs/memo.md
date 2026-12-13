@@ -16,8 +16,10 @@ renewals in the first three days, and focus on the first renewal. The current 14
 | 2 | **Passive churn is half of churned revenue** | Passive lapse 49.8%, manual non-renewal 43.8%, active cancellation 6.4% |
 | 3 | **The recovery window is three days** | Of auto-renewals not done by expiry, 73% succeed by day 1 and 76.5% by day 3, then the curve goes flat. Only 34% of passive churners return within a year. |
 | 4 | **The first renewal carries the risk** | Auto-renew churn is 14.5% at the first renewal vs 1–4% later; manual 38% vs 10% |
-| 5 | **The discount does not pay** | Effect on discounted users: −0.55pp of churn (95% CI −1.05 to −0.06). The raw gap of −3.4pp is mostly targeting. Even the most favourable estimate (−1.16pp) retains about NT$21k per 1,000 discounts against NT$30k of cost. |
-| 6 | **Risk scoring works on normal months only** | The top 10% of scores hold 58% of churners and 61–63% of churned revenue (AUC 0.85–0.86 in Jan–Feb). In Dec it fell to 0.66 because of a payment-side shock, which the monitor caught. |
+| 5 | **The discount, as used, does not pay** | Effect on discounted users: −0.61pp of churn (95% CI −1.10 to −0.12). The raw gap of −3.4pp is mostly targeting. Even the most favourable estimate (−1.24pp) retains about NT$22k per 1,000 discounts against NT$30k of cost. Evaluated as a policy, current practice loses about NT$9k per 1,000 eligible subscribers. |
+| 6 | **Risk scoring works on normal months only** | The top 10% of scores hold 58% of churners and 62% of churned revenue (AUC 0.85–0.86 in Jan–Feb). In Dec it fell to 0.66 because of a payment-side shock, which the monitor caught. |
+| 7 | **Auto-renew beats price** | When one channel moved users from manual NT$150 to auto-renew NT$180, churn fell 4.4pp against an unchanged channel and revenue per renewal rose about 18%. |
+| 8 | **Auto-renew subscribers are worth 3× more** | Five-year LTV: NT$4,436 (auto-renew at first renewal) vs NT$1,389 (manual). |
 
 ## Recommendations
 
@@ -26,16 +28,18 @@ renewals in the first three days, and focus on the first renewal. The current 14
 2. **Invest in the first 72 hours after a failed renewal.** Use retry scheduling, card-updater services and reminders.
    Sizing: every extra 10% of passive lapses recovered is worth about NT$258k a month. That figure is a scenario: it
    assumes a recovered user stays 12 months.
-3. **Make the first renewal a moment.** Use onboarding and a pre-renewal reminder for first-cycle subscribers, especially manual payers.
-4. **Stop blanket discounts; test targeted ones.** If discounts stay, randomise them at the first renewal for two cycles
-   and measure the effect directly.
-5. **Keep the risk model simple, and monitored.** The logistic model matches the tree model. Refit calibration monthly.
+3. **Convert manual payers to auto-renew.** It is the single biggest lever in the data (findings 7–8), and it tolerated a price rise.
+4. **Make the first renewal a moment.** Use onboarding and a pre-renewal reminder for first-cycle subscribers, especially manual payers.
+5. **Stop the current discount targeting; test a model-targeted one.** Off-policy evaluation suggests targeting by
+   predicted uplift could gain about NT$21k per 1,000 subscribers, but a quarter of those discounts go to users who were
+   almost never discounted, so it is a hypothesis. A randomised test needs about 2,000 subscribers per arm.
+6. **Keep the risk model simple, and monitored.** The logistic model matches the tree model. Refit calibration monthly.
 
 ## How much to trust this
 
 - Churn labels replicate Kaggle's official definition with 98.4% agreement. Features use only information available
   before each decision, and a deliberate leakage test shows what happens otherwise.
-- The discount estimate is observational. The placebo check shows residual confounding of about half the effect, and
-  101k discounted users had no comparable full-price users. That is why recommendation 4 is an experiment. The
-  "doesn't pay" conclusion holds under every estimator.
+- The discount estimate is observational. The placebo check shows residual confounding of about a third of the effect, and
+  98k discounted users had no comparable full-price users. That is why recommendation 5 is an experiment. The
+  "current practice doesn't pay" conclusion holds under every estimator.
 - Revenue figures are monthly list prices, before taxes and fees. The recovery value is a scenario, not a measured effect.

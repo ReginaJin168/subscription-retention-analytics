@@ -21,3 +21,10 @@ def test_naive_is_biased_but_dr_estimators_recover_effect():
 
 def test_e_value_known_values():
     assert abs(e_value(2.0) - (2 + np.sqrt(2))) < 1e-9 and e_value(0.5) == e_value(2.0)
+
+def test_median_aggregation_widens_se_when_splits_disagree():
+    from retention.causal import median_aggregate
+    med, se = median_aggregate(np.array([-0.01, -0.01, -0.01]), np.array([0.002] * 3))
+    assert med == -0.01 and abs(se - 0.002) < 1e-12
+    med, se = median_aggregate(np.array([-0.02, -0.01, 0.0]), np.array([0.002] * 3))
+    assert med == -0.01 and se > 0.002

@@ -1,0 +1,32 @@
+policy_values
+                             policy  share_discounted  discounts_in_low_overlap_share  churn_if_followed  value_per_user_ntd  gain_vs_no_discount_per_1000  ci_low_per_1000  ci_high_per_1000  breakeven_churn_reduction_pp
+                    discount nobody             0.000                             NaN              0.036            1723.896                         0.000            0.000             0.000                         1.678
+                  discount everyone             1.000                           0.154              0.014            1732.651                      8755.185       -22668.986         39033.812                         1.678
+     current practice (as observed)             0.483                           0.001              0.033            1714.897                     -8999.058        -9718.645         -8384.435                         1.678
+                 first renewal only             0.492                           0.150              0.018            1740.591                     16694.979         1073.500         36643.293                         1.678
+uplift model: predicted gain > cost             0.185                           0.234              0.020            1745.857                     21960.587         8307.392         41432.053                         1.678
+              uplift model: top 10%             0.143                           0.272              0.022            1745.009                     21113.241         7489.295         39388.224                         1.678
+
+policy_sensitivity
+ months_kept                              policy  gain_vs_no_discount_per_1000
+           6                   discount everyone                    -10622.407
+           6                  first renewal only                       969.082
+           6 uplift model: predicted gain > cost                      8204.890
+          12                   discount everyone                      8755.185
+          12                  first renewal only                     16694.979
+          12 uplift model: predicted gain > cost                     21960.587
+          24                   discount everyone                     47510.370
+          24                  first renewal only                     48146.772
+          24 uplift model: predicted gain > cost                     49471.982
+          36                   discount everyone                     86265.556
+          36                  first renewal only                     79598.565
+          36 uplift model: predicted gain > cost                     76983.377
+
+policy_uplift_distribution
+ uplift_pp  quantile
+     0.015      0.05
+     0.411      0.25
+     0.748      0.50
+     1.241      0.75
+     3.106      0.95
+

@@ -1,2 +1,2 @@
-outcome,aipw_effect,se,p_value
-churned at an earlier renewal (pre-treatment),-0.002695804408698811,0.0007555581666599748,0.00035976579102253226
+outcome,aipw_effect,se,p_value,split_min,split_max
+churned at an earlier renewal (pre-treatment),-0.0019367824876363288,0.0006694714178200107,0.003815782559102204,-0.0029143594877929302,-0.0016886697834749213

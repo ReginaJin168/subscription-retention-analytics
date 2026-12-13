@@ -41,7 +41,8 @@ def load_split(con, start: str, end: str, pct: int) -> pd.DataFrame:
         from fct_renewal_panel p
         anti join incidents i on i.target_month = p.target_month and i.payment_method_id = p.payment_method_id
         where p.target_month between ? and ? and hash(p.msno || p.target_month::varchar) % 100 < ?
-          and p.current_plan_days >= 30 and not p.last_free   -- paid subscriptions; trials are analysed separately""",
+          and p.current_plan_days >= 30 and not p.last_free   -- paid subscriptions; trials are analysed separately
+        order by p.target_month, p.msno""",
         [start, end, pct]).df()
     return prep(df)
 
@@ -79,7 +80,7 @@ def evaluate(y, p, revenue) -> dict:
 def fit_lgbm(train: pd.DataFrame, valid: pd.DataFrame, features: list[str]) -> lgb.LGBMClassifier:
     m = lgb.LGBMClassifier(n_estimators=3000, learning_rate=0.05, num_leaves=127, min_child_samples=200,
                            subsample=0.8, subsample_freq=1, colsample_bytree=0.8, reg_lambda=1.0,
-                           random_state=SEED, verbose=-1, n_jobs=8)
+                           random_state=SEED, deterministic=True, force_row_wise=True, verbose=-1, n_jobs=8)
     m.fit(train[features], train.is_churn, eval_set=[(valid[features], valid.is_churn)],
           callbacks=[lgb.early_stopping(100, verbose=False)])
     return m
@@ -167,7 +168,7 @@ def usage_value(con, folds: int = 5) -> pd.DataFrame:
         scores = []
         for k, (a, b) in enumerate(StratifiedKFold(folds, shuffle=True, random_state=SEED).split(df, df.is_churn)):
             m = lgb.LGBMClassifier(n_estimators=400, learning_rate=0.05, num_leaves=127, min_child_samples=200,
-                                   subsample=0.8, subsample_freq=1, colsample_bytree=0.8, random_state=SEED, verbose=-1, n_jobs=8)
+                                   subsample=0.8, subsample_freq=1, colsample_bytree=0.8, random_state=SEED, deterministic=True, force_row_wise=True, verbose=-1, n_jobs=8)
             m.fit(df.iloc[a][feats], df.iloc[a].is_churn)
             scores.append(evaluate(df.iloc[b].is_churn, m.predict_proba(df.iloc[b][feats])[:, 1], df.iloc[b].revenue_at_risk))
         sc = pd.DataFrame(scores)

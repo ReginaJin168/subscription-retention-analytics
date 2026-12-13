@@ -11,7 +11,7 @@ from dagster import (AssetExecutionContext, AssetKey, Definitions, MaterializeRe
                      MonthlyPartitionsDefinition, asset, build_schedule_from_partitioned_job, define_asset_job)
 from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
 
-from retention import causal, decomposition, model, monitoring, passive
+from retention import causal, decomposition, ltv, model, monitoring, passive, policy, pricing, report
 from retention.config import DB, ROOT
 
 os.environ.setdefault("RET_DB", str(DB))
@@ -64,6 +64,31 @@ def passive_recovery() -> MaterializeResult:
     return MaterializeResult()
 
 
+@asset(deps=[churn_decomposition], group_name="analysis")
+def price_change_effect() -> MaterializeResult:
+    """Phase 2: DiD on method 36's move to auto-renew at NT$180."""
+    with _con() as con:
+        r = pricing.run(con)
+    d = r["pricing_did"].iloc[0]
+    return MaterializeResult(metadata={"did": float(d["did"]), "ci": f"[{d.ci_low:.4f}, {d.ci_high:.4f}]"})
+
+
+@asset(deps=[churn_decomposition], group_name="analysis")
+def cohort_ltv() -> MaterializeResult:
+    """Phase 2: sBG cohort retention and 5-year LTV."""
+    with _con() as con:
+        r = ltv.run(con)
+    return MaterializeResult(metadata={"ltv_gap_auto_vs_manual": float(r["ltv_gap"].ltv_gap.iloc[0])})
+
+
+@asset(deps=[discount_effect], group_name="analysis")
+def discount_policy() -> MaterializeResult:
+    """Phase 2: off-policy evaluation of discount targeting rules."""
+    with _con() as con:
+        r = policy.run(con)
+    return MaterializeResult(metadata={"policies": MetadataValue.md(r["policy_values"].round(3).to_markdown(index=False))})
+
+
 months = MonthlyPartitionsDefinition(start_date="2016-09-01", end_date="2017-03-01")
 
 
@@ -93,10 +118,19 @@ def monthly_monitor(context: AssetExecutionContext) -> MaterializeResult:
         "alerts_table": MetadataValue.md(df.to_markdown(index=False) if len(df) else "no alerts")})
 
 
-monthly_job = define_asset_job("monthly_refresh", selection=[monthly_monitor], partitions_def=months)
+@asset(partitions_def=months, deps=[monthly_monitor], group_name="monitoring")
+def monthly_report(context: AssetExecutionContext) -> MaterializeResult:
+    """Self-contained HTML report for the month, from the metric layer + this month's alerts."""
+    with _con() as con:
+        path = report.write(con, context.partition_key[:7])
+    return MaterializeResult(metadata={"path": MetadataValue.path(path)})
+
+
+monthly_job = define_asset_job("monthly_refresh", selection=[monthly_monitor, monthly_report], partitions_def=months)
 
 defs = Definitions(
-    assets=[warehouse, churn_decomposition, churn_model, discount_effect, passive_recovery, monthly_monitor],
+    assets=[warehouse, churn_decomposition, churn_model, discount_effect, passive_recovery, price_change_effect,
+            cohort_ltv, discount_policy, monthly_monitor, monthly_report],
     jobs=[monthly_job],
     schedules=[build_schedule_from_partitioned_job(monthly_job, hour_of_day=6, day_of_month=2)],
     resources={"dbt": DbtCliResource(project_dir=dbt_project, profiles_dir=str(ROOT / "dbt"),

@@ -4,7 +4,7 @@ DBT     := cd dbt && ../.venv/bin/dbt
 export RET_DB      := $(CURDIR)/warehouse.duckdb
 export RET_PQ_DIR  := $(CURDIR)/data/parquet
 
-.PHONY: setup data dbt decomposition model causal passive monitor test all dagster dashboard
+.PHONY: setup data dbt decomposition model causal passive pricing ltv policy report monitor test all dagster dashboard eval
 
 setup:          ## create the environment
 	uv venv --python 3.12 && uv pip install -e .
@@ -21,6 +21,12 @@ decomposition: ; $(PY) -m retention.decomposition
 model:         ; $(PY) -m retention.model
 causal:        ; $(PY) -m retention.causal
 passive:       ; $(PY) -m retention.passive
+pricing:       ; $(PY) -m retention.pricing
+ltv:           ; $(PY) -m retention.ltv
+policy:        ; $(PY) -m retention.policy
+report:        ; $(PY) -m retention.report 2016-09 2016-10 2016-11 2016-12 2017-01 2017-02
+eval:           ## AI analyst eval: calls the Claude API (costs money; run `ant auth login` first)
+	$(PY) -m retention.analyst_eval
 
 monitor:        ## replay the monthly monitor over the post-training months
 	for m in 2016-09-01 2016-10-01 2016-11-01 2016-12-01 2017-01-01 2017-02-01; do \
@@ -35,4 +41,4 @@ dashboard:      ## Streamlit dashboard on the aggregate tables
 dagster:        ## open the Dagster UI (asset graph, runs, checks, schedule)
 	.venv/bin/dagster dev -m retention.orchestration
 
-all: dbt decomposition model causal passive monitor
+all: dbt decomposition model causal passive pricing ltv policy monitor report
